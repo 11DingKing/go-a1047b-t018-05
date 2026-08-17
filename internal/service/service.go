@@ -161,9 +161,15 @@ func (svc *Service) SubmitReading(monitorID, sensorID string, value float64, at 
 	if !breached {
 		return domain.Alarm{}, false, nil
 	}
-	// idempotency: skip creating a new alarm if this cargo already has one on file.
+	// idempotency: a repeat breach during the same excursion must not open a
+	// second alarm. The excursion is still live while any prior alarm for this
+	// cargo is active (open or escalated). Once that alarm is acknowledged or
+	// resolved the excursion is closed, and a fresh breach opens a new alarm —
+	// which then holds customs until it too is handled. IsActive is the same
+	// notion the store uses to decide whether an alarm blocks clearance, so the
+	// two cannot drift apart.
 	for _, existing := range svc.store.Alarms() {
-		if existing.CargoID == sn.CargoID {
+		if existing.CargoID == sn.CargoID && existing.IsActive() {
 			return existing, false, nil
 		}
 	}

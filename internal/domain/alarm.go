@@ -96,6 +96,16 @@ func (a *Alarm) Resolve(now time.Time) error {
 	return nil
 }
 
+// IsActive reports whether the alarm represents an excursion that is still live
+// and holds the cargo: open (just triggered, awaiting response) or escalated
+// (overdue and owner-notified). Acknowledged and resolved alarms no longer hold
+// the cargo, so a fresh breach after either must open a new alarm. This is the
+// single notion of "unresolved" shared by alarm dedup and customs clearance, so
+// the two cannot drift apart.
+func (a Alarm) IsActive() bool {
+	return a.Status == AlarmStatusOpen || a.Status == AlarmStatusEscalated
+}
+
 // IsOverdue reports whether the ack window has elapsed without acknowledgment.
 func (a Alarm) IsOverdue(now time.Time) bool {
 	return a.Status == AlarmStatusOpen && !now.Before(a.Deadline)

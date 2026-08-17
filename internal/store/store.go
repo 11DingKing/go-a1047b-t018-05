@@ -177,7 +177,7 @@ func (s *Store) OpenAlarmsForCargo(cargoID string) []domain.Alarm {
 	defer s.mu.RUnlock()
 	var out []domain.Alarm
 	for _, a := range s.alarms {
-		if a.CargoID == cargoID && (a.Status == domain.AlarmStatusOpen || a.Status == domain.AlarmStatusEscalated) {
+		if a.CargoID == cargoID && a.IsActive() {
 			out = append(out, a)
 		}
 	}
