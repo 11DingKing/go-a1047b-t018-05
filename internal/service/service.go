@@ -161,11 +161,11 @@ func (svc *Service) SubmitReading(monitorID, sensorID string, value float64, at 
 	if !breached {
 		return domain.Alarm{}, false, nil
 	}
-	// idempotency: skip creating a new alarm if this cargo already has one on file.
-	for _, existing := range svc.store.Alarms() {
-		if existing.CargoID == sn.CargoID {
-			return existing, false, nil
-		}
+	// idempotency: skip creating a new alarm only while an alarm for this cargo is
+	// still outstanding. Acknowledged or resolved alarms must not suppress a new
+	// excursion.
+	if open := svc.store.OpenAlarmsForCargo(sn.CargoID); len(open) > 0 {
+		return open[0], false, nil
 	}
 	alarm := domain.NewAlarm(svc.nextID(), sn.CargoID, sn.SlotID, svc.cargoType(sn.CargoID), at)
 	svc.store.SaveAlarm(alarm)
